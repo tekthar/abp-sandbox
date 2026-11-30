@@ -6,6 +6,20 @@ All notable changes to AbpSandbox are written here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Upgrading
+
+- `AbpSandbox.Agents` needs **AbpAgent 0.10.0** or later (`AbpAgent.Contracts` 0.10.0): a host on an older AbpAgent stays
+  on AbpSandbox 0.2.1.
+
+### Fixed
+
+- `AgentToolsWithSandbox` passes AbpAgent 0.10.0's skills members on to the host's tools: `ListForSkillsAsync` (the tools
+  a skill may name) and `RunForPersonAsync` (one run read-only as a person). Without them, a host behind the wrapper got
+  the interface's defaults, the agents' list and no tool run, so its skills could run no tools. A test now fails when
+  `IAgentTools` gains a member the wrapper doesn't forward.
+
 ## [0.2.1] - 2026-11-16
 
 The Fargate provider, checked on AWS.

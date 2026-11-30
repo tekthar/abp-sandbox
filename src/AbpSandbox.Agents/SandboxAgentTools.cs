@@ -341,4 +341,13 @@ public sealed class AgentToolsWithSandbox(IAgentTools host, SandboxAgentTools sa
 
     public Task<AgentToolResult> RunAsync(string name, JsonElement input, AgentActing acting, CancellationToken cancellationToken) =>
         sandbox.Owns(name) ? sandbox.RunAsync(name, input, acting, cancellationToken) : host.RunAsync(name, input, acting, cancellationToken);
+
+    // An interface's default members aren't passed on by themselves: each one is forwarded, so the host's own answers
+    // them, never the interface's default. (A test fails when IAgentTools gains one this doesn't forward.)
+
+    /// <summary>A skill's tools are the host's: the sandbox's write, and a skill may only read.</summary>
+    public Task<IReadOnlyList<AgentTool>> ListForSkillsAsync(Guid? scopeId, CancellationToken cancellationToken) => host.ListForSkillsAsync(scopeId, cancellationToken);
+
+    public Task<AgentToolResult> RunForPersonAsync(string name, JsonElement input, AgentToolCaller caller, CancellationToken cancellationToken) =>
+        host.RunForPersonAsync(name, input, caller, cancellationToken);
 }

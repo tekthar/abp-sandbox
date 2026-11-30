@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using AbpAgent;
 using AbpSandbox.Agents;
@@ -105,6 +106,24 @@ public class AgentToolsTests
         Assert.StartsWith("Exit code 0", (await both.RunAsync(SandboxAgentTools.Run, Input(new { script = "true" }), Acting(), default)).Content);
     }
 
+    [Fact]
+    public async Task A_skills_tools_are_the_hosts_own_through_the_wrapper()
+    {
+        (SandboxAgentTools tools, _, _) = Make();
+        AgentToolsWithSandbox both = new(new HostTools(), tools);
+        Assert.Equal(["host_skill_read"], (await both.ListForSkillsAsync(Scope, default)).Select(t => t.Name));
+        AgentToolResult result = await both.RunForPersonAsync("host_read", Input(new { }), new AgentToolCaller(Guid.NewGuid(), Scope, "skill:triage"), default);
+        Assert.Equal(("host, for a person", false), (result.Content, result.Error));
+    }
+
+    [Fact]
+    public void The_wrapper_forwards_every_member_of_IAgentTools_defaults_included()
+    {
+        // A default member the wrapper doesn't declare would answer with the interface's default, not the host's.
+        InterfaceMapping map = typeof(AgentToolsWithSandbox).GetInterfaceMap(typeof(IAgentTools));
+        Assert.All(map.TargetMethods, m => Assert.True(m.DeclaringType == typeof(AgentToolsWithSandbox), $"{m.Name} isn't forwarded to the host"));
+    }
+
     private sealed class HostTools : IAgentTools
     {
         public Task<IReadOnlyList<AgentTool>> ListAsync(CancellationToken cancellationToken) =>
@@ -112,5 +131,11 @@ public class AgentToolsTests
 
         public Task<AgentToolResult> RunAsync(string name, JsonElement input, AgentActing acting, CancellationToken cancellationToken) =>
             Task.FromResult(new AgentToolResult("host", false));
+
+        public Task<IReadOnlyList<AgentTool>> ListForSkillsAsync(Guid? scopeId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<AgentTool>>([new("host_skill_read", "Read", "Reads.", JsonSerializer.SerializeToElement(new { type = "object" }), true, false)]);
+
+        public Task<AgentToolResult> RunForPersonAsync(string name, JsonElement input, AgentToolCaller caller, CancellationToken cancellationToken) =>
+            Task.FromResult(new AgentToolResult("host, for a person", false));
     }
 }
