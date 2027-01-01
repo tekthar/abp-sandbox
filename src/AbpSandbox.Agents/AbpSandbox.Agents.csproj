@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <!-- Only the contracts: AbpAgent stays free of containers, as AbpAi.Agents adapts AbpAi. -->
-    <PackageReference Include="AbpAgent.Contracts" Version="0.10.0" />
+    <PackageReference Include="AbpAgent.Contracts" Version="0.11.2" />
   </ItemGroup>
 
 </Project>
